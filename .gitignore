@@ -31,3 +31,4 @@ dist/
 # Local editor and OS files
 .idea/workspace.xml
 .DS_Store
+.idea/
