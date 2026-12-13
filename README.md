@@ -4,7 +4,7 @@
 
 ## 🎯 Project Goal
 
-通过从零实现一个 Mini Coding Agent，学习和实践 AI Agent 的核心原理与工程技术。
+通过从零实现一个 Tiny Code Agent，学习和实践 AI Agent 的核心原理与工程技术。
 
 不依赖现成的 Agent 框架，核心模块尽可能自己实现，在实践中理解 Agent 的工作机制。
 
