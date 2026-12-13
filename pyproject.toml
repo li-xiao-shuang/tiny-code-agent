@@ -1,17 +1,45 @@
 [project]
 name = "tiny-code-agent"
 version = "0.1.0"
-description = "Add your description here"
+description = "A tiny code agent for various tasks."
 readme = "README.md"
 authors = [
-    { name = "lixiaoshuang", email = "" }
+    { name = "lixiaoshuang", email = "lixiaoshuang@apache.org" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "openai",
+    "rich",
+]
 
 [project.scripts]
 tiny-code-agent = "tiny_code_agent:main"
 
+[dependency-groups]
+dev = [
+    "build>=1.6.1",
+    "mypy>=2.4.1",
+    "pytest>=8.0.0",
+    "ruff>=0.8.0",
+]
+
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", # PEP8 错误
+    "F", # Pyflakes：未使用变量、未定义变量等
+    "I", # Import 排序
+    "B", # 常见潜在 Bug
+    "UP", # Python 语法现代化建议
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
