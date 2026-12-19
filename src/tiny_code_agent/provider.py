@@ -32,33 +32,51 @@ class Provider(Protocol):
         """返回提供者的类型。"""
         ...
 
-    def chat(self, messages: list[Message]) -> str:
+    def chat(self, messages: list[dict[str, str]]) -> str:
         """根据给定的消息生成响应。"""
         ...
+
+
+def _to_openai_message(message: dict[str, str]) -> ChatCompletionMessageParam:
+    """校验通用消息并转换为 OpenAI SDK 的消息类型。"""
+    if not all(isinstance(key, str) and isinstance(value, str) for key, value in message.items()):
+        raise ValueError("Message keys and values must be strings")
+
+    role = message.get("role")
+    if role not in {"user", "assistant", "system", "developer", "tool", "function"}:
+        raise ValueError(f"Unsupported message role: {role!r}")
+    if role != "assistant" and "content" not in message:
+        raise ValueError(f"Message with role {role!r} requires content")
+    if role == "tool" and "tool_call_id" not in message:
+        raise ValueError("Tool message requires tool_call_id")
+    if role == "function" and "name" not in message:
+        raise ValueError("Function message requires name")
+    if role == "assistant" and any(
+        key in message for key in ("audio", "function_call", "tool_calls")
+    ):
+        raise ValueError("Assistant audio, function_call and tool_calls require structured values")
+
+    # The SDK uses a union of TypedDicts; the role and required fields are checked above.
+    return cast(ChatCompletionMessageParam, message.copy())
 
 
 # 定义一个 OpenAI 提供者类，实现 Provider 协议
 class OpenAIProvider(Provider):
     def __init__(self, provider_config: ProviderConfig) -> None:
         self.provider_config = provider_config
-
-    def get_type(self) -> str:
-        return ProviderType.OPENAI.name
-
-    def chat(self, messages: list[Message]) -> str:
-        # 创建 OpenAI 客户端
-        client = OpenAI(
+        self.client = OpenAI(
             api_key=os.environ.get("OPENAI_API_KEY"),
             base_url=self.provider_config.base_url,
         )
 
+    def get_type(self) -> str:
+        return ProviderType.OPENAI.name
+
+    def chat(self, messages: list[dict[str, str]]) -> str:
         # 调用 OpenAI 的 chat.completions.create 方法进行对话
-        completion = client.chat.completions.create(
+        completion = self.client.chat.completions.create(
             model=self.provider_config.model_name,
-            messages=cast(
-                list[ChatCompletionMessageParam],
-                [{"role": msg.role, "content": msg.content} for msg in messages],
-            ),
+            messages=[_to_openai_message(message) for message in messages],
         )
 
         return completion.choices[0].message.content or ""
@@ -66,7 +84,6 @@ class OpenAIProvider(Provider):
 
 # 定义一个字典，将提供者类型映射到对应的提供者类
 _PROVIDER_CLASSES: dict[str, Callable[[ProviderConfig], Provider]] = {
-    ProviderType.OPENAI.name: OpenAIProvider,
     ProviderType.OPENAI.value: OpenAIProvider,
 }
 
@@ -76,8 +93,6 @@ def create_provider(config: AgentConfig) -> Provider:
     """根据提供者配置创建对应的提供者实例。"""
     provider_config = config.provider_config
     provider_class = _PROVIDER_CLASSES.get(provider_config.provider_name)
-    if provider_class is None:
-        provider_class = _PROVIDER_CLASSES.get(provider_config.provider_name.upper())
     if provider_class is None:
         raise ValueError(f"Unsupported provider: {provider_config.provider_name}")
     return provider_class(provider_config)
