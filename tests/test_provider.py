@@ -1,15 +1,13 @@
-import importlib
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 
 
 @pytest.fixture
-def provider_module(monkeypatch):
-    source_dir = Path(__file__).resolve().parents[1] / "src" / "tiny_code_agent"
-    monkeypatch.syspath_prepend(str(source_dir))
-    return importlib.import_module("provider")
+def provider_module():
+    from tiny_code_agent import provider
+
+    return provider
 
 
 def test_chat_converts_and_preserves_messages(provider_module, monkeypatch):

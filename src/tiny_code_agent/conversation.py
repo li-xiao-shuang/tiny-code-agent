@@ -1,4 +1,4 @@
-from provider import Message, MessageRole
+from .provider import Message, MessageRole
 
 _MESSAGE_HISTORY: list[Message] = []
 

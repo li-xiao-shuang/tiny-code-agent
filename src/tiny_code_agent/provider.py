@@ -3,9 +3,10 @@ from collections.abc import Callable
 from enum import Enum
 from typing import Protocol, cast
 
-from config import AgentConfig, ProviderConfig
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
+
+from .config import AgentConfig, ProviderConfig
 
 
 # 定义一个消息类，表示聊天消息

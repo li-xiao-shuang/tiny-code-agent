@@ -1,12 +1,13 @@
-from config import AgentConfig
-from conversation import (
+from dotenv import load_dotenv
+
+from .config import AgentConfig
+from .conversation import (
     add_assistant_message,
     add_user_message,
     get_message_history,
     init_system_message,
 )
-from dotenv import load_dotenv
-from provider import create_provider
+from .provider import create_provider
 
 
 class CodingAgent:

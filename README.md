@@ -14,6 +14,11 @@
 - **LLM:** OpenAI SDK
 - **Terminal UI:** Rich（后续考虑升级为 Textual）
 
+## 运行
+
+设置 `OPENAI_API_KEY` 环境变量后，运行 `uv run tiny-code-agent`（也可以使用
+`uv run mini-code-agent`）。输入 `exit` 退出。
+
 ## 📚 Learning & Practice
 
 项目围绕 AI Agent 核心技术逐步实践，包括：
