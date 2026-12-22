@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -10,9 +11,26 @@ def provider_module():
     return provider
 
 
-def test_chat_converts_and_preserves_messages(provider_module, monkeypatch):
+def _chunk(content: str | None = None, finish_reason: str | None = None):
+    return SimpleNamespace(
+        choices=[
+            SimpleNamespace(
+                delta=SimpleNamespace(content=content),
+                finish_reason=finish_reason,
+            )
+        ]
+    )
+
+
+def test_chat_streams_and_preserves_messages(provider_module, monkeypatch):
     client = MagicMock()
-    client.chat.completions.create.return_value.choices[0].message.content = "answer"
+    client.chat.completions.create.return_value = iter(
+        [
+            _chunk("ans"),
+            _chunk("wer"),
+            _chunk(None, finish_reason="stop"),
+        ]
+    )
     monkeypatch.setattr(provider_module, "OpenAI", lambda **kwargs: client)
     config = provider_module.ProviderConfig("OpenAI", "https://example.com", "model")
     provider = provider_module.OpenAIProvider(config)
@@ -25,9 +43,9 @@ def test_chat_converts_and_preserves_messages(provider_module, monkeypatch):
         {"role": "function", "content": "result", "name": "function-name"},
     ]
 
-    assert provider.chat(messages) == "answer"
+    assert list(provider.chat(messages)) == ["ans", "wer"]
     sent = client.chat.completions.create.call_args.kwargs
-    assert sent == {"model": "model", "messages": messages}
+    assert sent == {"model": "model", "messages": messages, "stream": True}
     assert all(
         sent_message is not original
         for sent_message, original in zip(sent["messages"], messages, strict=True)
@@ -53,5 +71,5 @@ def test_chat_rejects_invalid_messages_before_call(provider_module, monkeypatch,
     provider = provider_module.OpenAIProvider(config)
 
     with pytest.raises(ValueError):
-        provider.chat([message])
+        list(provider.chat([message]))
     client.chat.completions.create.assert_not_called()

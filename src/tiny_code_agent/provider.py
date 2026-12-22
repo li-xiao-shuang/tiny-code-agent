@@ -1,5 +1,5 @@
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from enum import Enum
 from typing import Protocol, cast
 
@@ -33,7 +33,7 @@ class Provider(Protocol):
         """返回提供者的类型。"""
         ...
 
-    def chat(self, messages: list[dict[str, str]]) -> str:
+    def chat(self, messages: list[dict[str, str]]) -> Iterator[str]:
         """根据给定的消息生成响应。"""
         ...
 
@@ -55,9 +55,12 @@ def _to_openai_message(message: dict[str, str]) -> ChatCompletionMessageParam:
     if role == "assistant" and any(
         key in message for key in ("audio", "function_call", "tool_calls")
     ):
-        raise ValueError("Assistant audio, function_call and tool_calls require structured values")
+        raise ValueError(
+            "Assistant audio, function_call and tool_calls require structured values",
+        )
 
-    # The SDK uses a union of TypedDicts; the role and required fields are checked above.
+    # The SDK uses a union of TypedDicts; the role and required fields are checked
+    # above.
     return cast(ChatCompletionMessageParam, message.copy())
 
 
@@ -73,14 +76,19 @@ class OpenAIProvider(Provider):
     def get_type(self) -> str:
         return ProviderType.OPENAI.name
 
-    def chat(self, messages: list[dict[str, str]]) -> str:
+    def chat(self, messages: list[dict[str, str]]) -> Iterator[str]:
         # 调用 OpenAI 的 chat.completions.create 方法进行对话
-        completion = self.client.chat.completions.create(
+        stream = self.client.chat.completions.create(
             model=self.provider_config.model_name,
             messages=[_to_openai_message(message) for message in messages],
+            stream=True,
         )
-
-        return completion.choices[0].message.content or ""
+        for chunk in stream:
+            if not chunk.choices:
+                continue
+            content = chunk.choices[0].delta.content
+            if content:
+                yield content
 
 
 # 定义一个字典，将提供者类型映射到对应的提供者类

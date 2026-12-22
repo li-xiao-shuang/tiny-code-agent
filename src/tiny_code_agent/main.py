@@ -1,5 +1,5 @@
 from .agent import CodingAgent
-from .cli import Cli
+from .cli import Cli, prompt_user
 from .config import AgentConfig, ProviderConfig
 from .provider import ProviderType
 
@@ -17,11 +17,10 @@ def main() -> None:
     cli = Cli()
 
     while True:
-        user_input = cli.prompt_user("User")
+        user_input = prompt_user("User")
         if user_input.lower() in ["exit"]:
             break
-        response = coding_agent.chat(user_input)
-        cli.print_assistant_message(response)
+        cli.stream_assistant_message(coding_agent.chat(user_input))
         cli.print_separator()
 
 

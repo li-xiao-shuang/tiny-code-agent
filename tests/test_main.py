@@ -12,16 +12,17 @@ def test_console_scripts_point_to_main():
 
 def test_main_handles_messages_and_exit(monkeypatch):
     agent = MagicMock()
-    agent.chat.return_value = "answer"
+    agent.chat.return_value = iter(["an", "swer"])
     cli = MagicMock()
-    cli.prompt_user.side_effect = ["question", "exit"]
     monkeypatch.setattr(main_module, "CodingAgent", lambda config: agent)
     monkeypatch.setattr(main_module, "Cli", lambda: cli)
+    monkeypatch.setattr(main_module, "prompt_user", MagicMock(side_effect=["question", "exit"]))
 
     main_module.main()
 
-    assert cli.prompt_user.call_count == 2
-    cli.prompt_user.assert_called_with("User")
+    main_module.prompt_user.assert_called_with("User")
+    assert main_module.prompt_user.call_count == 2
     agent.chat.assert_called_once_with("question")
-    cli.print_assistant_message.assert_called_once_with("answer")
+    cli.stream_assistant_message.assert_called_once()
+    assert "".join(cli.stream_assistant_message.call_args.args[0]) == "answer"
     cli.print_separator.assert_called_once_with()
