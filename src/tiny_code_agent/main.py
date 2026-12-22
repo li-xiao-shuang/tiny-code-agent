@@ -17,11 +17,12 @@ def main() -> None:
     cli = Cli()
 
     while True:
-        user_input = input("用户: ")
+        user_input = cli.prompt_user("User")
         if user_input.lower() in ["exit"]:
             break
         response = coding_agent.chat(user_input)
         cli.print_assistant_message(response)
+        cli.print_separator()
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-tiny-code-agent = "tiny_code_agent.main:main"
+tinycode = "tiny_code_agent.main:main"
 
 [dependency-groups]
 dev = [
